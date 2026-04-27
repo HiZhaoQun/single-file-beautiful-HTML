@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精美数字时钟 · 浮光掠影</title>
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0c0c1e, #1a1a2e, #0f3460);
+            --glow-color: rgba(100, 180, 240, 0.45);
+            --greeting-glow: rgba(140, 200, 255, 0.35);
+            --circle-bg: rgba(170, 200, 235, 0.2);
+            --circle-hover-bg: rgba(200, 225, 255, 0.38);
+            --text-color: #e8e8f0;
+            --date-color: rgba(210, 215, 230, 0.75);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            margin:0; padding:0; display:flex; justify-content:center; align-items:center;
+            min-height:100vh; background:var(--bg-gradient);
+            font-family: 'Noto Serif SC', 'Arial', sans-serif; color:white;
+            overflow:hidden; transition: background-color 0.8s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none; -webkit-user-select: none; cursor: default;
+        }
+        .bg-overlay {
+            position:fixed; inset:0; z-index:-2; pointer-events:none;
+            background:var(--bg-gradient); transition: opacity 0.9s ease; opacity:1;
+        }
+        .bg-overlay.fading { opacity:0; }
+        .clock-container {
+            text-align:center; position:relative; z-index:10; pointer-events:none;
+        }
+        .time {
+            font-size:6rem; font-weight:300; letter-spacing:6px;
+            text-shadow:0 0 25px var(--glow-color),0 0 60px var(--glow-color);
+            margin-bottom:0.5rem; color:var(--text-color);
+            transition:text-shadow 0.8s ease,color 0.8s ease;
+            font-family:'Noto Serif SC','Georgia',serif;
+            font-variant-numeric:tabular-nums; font-feature-settings:"tnum";
+        }
+        .colon { animation:blink 1s infinite; display:inline-block; }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+        .date {
+            font-size:1.5rem; font-weight:300; letter-spacing:2px;
+            opacity:0.8; margin-bottom:2rem; color:var(--date-color);
+            transition:color 0.8s ease; font-family:'Noto Serif SC','STKaiti','KaiTi',serif;
+        }
+        .greeting {
+            font-size:2.2rem; font-weight:400; letter-spacing:4px;
+            margin-top:1rem; opacity:0.9; color:var(--text-color);
+            text-shadow:0 0 18px var(--greeting-glow),0 0 40px var(--greeting-glow);
+            transition:text-shadow 0.8s ease,color 0.8s ease;
+            font-family:'ZCOOL XiaoWei','STKaiti','KaiTi','楷体',sans-serif; line-height:1.4;
+        }
+        .circle {
+            position:absolute; border-radius:50%; background:var(--circle-bg);
+            z-index:0; pointer-events:none; will-change:transform,opacity;
+            transition: background 0.7s ease; box-shadow:0 0 0px transparent;
+            opacity:0.38;
+        }
+        @media (max-width:768px) {
+            .time{font-size:3.5rem; letter-spacing:3px;}
+            .date{font-size:1.1rem;} .greeting{font-size:1.5rem; letter-spacing:2px;}
+        }
+        @media (max-width:420px) {
+            .time{font-size:2.6rem; letter-spacing:2px;}
+            .date{font-size:0.95rem;} .greeting{font-size:1.25rem; letter-spacing:1.5px;}
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-overlay" id="bgOverlay"></div>
+    <div class="clock-container">
+        <div class="time" id="time">00:00:00</div>
+        <div class="date" id="date">2023年1月1日 星期一</div>
+        <div class="greeting" id="greeting">夜深人静</div>
+    </div>
+    <script>
+        (function() {
+            // 主题配置（增强视觉对比）
+            const themeConfigs = {
+                earlyMorning: { gradient:'linear-gradient(135deg,#2d1810,#4a2218,#5c3020)', glow:'rgba(255,155,85,0.5)', greetingGlow:'rgba(255,170,110,0.38)', circleBg:'rgba(255,175,135,0.22)', circleHoverBg:'rgba(255,195,155,0.4)', textColor:'#fef5ee', dateColor:'rgba(240,220,205,0.78)' },
+                forenoon: { gradient:'linear-gradient(135deg,#162030,#1a3042,#1e4058)', glow:'rgba(110,205,255,0.5)', greetingGlow:'rgba(130,215,255,0.36)', circleBg:'rgba(155,215,255,0.22)', circleHoverBg:'rgba(175,228,255,0.38)', textColor:'#eef6fb', dateColor:'rgba(200,220,235,0.76)' },
+                noon: { gradient:'linear-gradient(135deg,#2a2010,#3d2c14,#4d3618)', glow:'rgba(255,205,110,0.52)', greetingGlow:'rgba(255,215,130,0.4)', circleBg:'rgba(255,210,150,0.25)', circleHoverBg:'rgba(255,225,170,0.42)', textColor:'#fef9f0', dateColor:'rgba(235,220,200,0.78)' },
+                afternoon: { gradient:'linear-gradient(135deg,#2a1518,#3d1e24,#502832)', glow:'rgba(255,145,115,0.5)', greetingGlow:'rgba(255,160,135,0.37)', circleBg:'rgba(255,160,140,0.22)', circleHoverBg:'rgba(255,180,158,0.38)', textColor:'#fef5f3', dateColor:'rgba(235,210,205,0.76)' },
+                evening: { gradient:'linear-gradient(135deg,#1a1a36,#282850,#303068)', glow:'rgba(160,140,255,0.5)', greetingGlow:'rgba(175,155,255,0.38)', circleBg:'rgba(185,175,240,0.22)', circleHoverBg:'rgba(200,190,250,0.38)', textColor:'#efedfa', dateColor:'rgba(210,205,230,0.76)' },
+                lateNight: { gradient:'linear-gradient(135deg,#0c0c1e,#1a1a2e,#0f3460)', glow:'rgba(100,180,240,0.45)', greetingGlow:'rgba(130,195,250,0.33)', circleBg:'rgba(170,200,235,0.22)', circleHoverBg:'rgba(190,215,245,0.38)', textColor:'#e6e8f0', dateColor:'rgba(200,210,225,0.73)' },
+            };
+
+            const timeEl = document.getElementById('time');
+            const dateEl = document.getElementById('date');
+            const greetingEl = document.getElementById('greeting');
+            const bgOverlay = document.getElementById('bgOverlay');
+            const body = document.body;
+
+            // 新的参数：更少的圆圈，更大的尺寸差异，缓慢漂移
+            const NUM_CIRCLES = 14;
+            const REPEL_THRESHOLD = 230;
+            const MAX_REPEL_DIST = 150;
+            const ACTIVATION_DIST = 280;
+            const BASE_OPACITY = 0.38;
+            const MAX_OPACITY = 0.9;
+
+            const circleStates = [];
+            let animationId = null;
+            let mouseX = -9999, mouseY = -9999;
+            let mouseOnScreen = false;
+            let currentThemeKey = null;
+
+            // 生成随机但避免重叠的位置（简单拒绝法）
+            function generateNonOverlappingPositions(count, minDist = 80) {
+                const positions = [];
+                const maxAttempts = 500;
+                for (let i = 0; i < count; i++) {
+                    let attempts = 0;
+                    let left, top;
+                    do {
+                        left = 5 + Math.random() * 90;   // 5% ~ 95%
+                        top = 5 + Math.random() * 90;
+                        attempts++;
+                        if (attempts > maxAttempts) break;
+                    } while (positions.some(p => {
+                        const dx = (p.left - left) * window.innerWidth / 100;
+                        const dy = (p.top - top) * window.innerHeight / 100;
+                        return Math.sqrt(dx*dx + dy*dy) < minDist;
+                    }));
+                    positions.push({ left, top });
+                }
+                return positions;
+            }
+
+            function createCircles() {
+                const fragment = document.createDocumentFragment();
+                const positions = generateNonOverlappingPositions(NUM_CIRCLES, 85);
+
+                for (let i = 0; i < NUM_CIRCLES; i++) {
+                    const circle = document.createElement('div');
+                    circle.className = 'circle';
+
+                    // 尺寸差异更大：35px ~ 170px
+                    const size = 35 + Math.random() * 135;
+                    circle.style.width = size + 'px';
+                    circle.style.height = size + 'px';
+
+                    const { left: leftPercent, top: topPercent } = positions[i];
+                    circle.style.left = leftPercent + '%';
+                    circle.style.top = topPercent + '%';
+                    circle.style.opacity = BASE_OPACITY;
+
+                    fragment.appendChild(circle);
+
+                    const radius = size / 2;
+                    circleStates.push({
+                        element: circle,
+                        leftPercent,
+                        topPercent,
+                        baseX: (leftPercent / 100) * window.innerWidth,
+                        baseY: (topPercent / 100) * window.innerHeight,
+                        radius,
+                        // 原地浮动
+                        floatPhaseX: Math.random() * Math.PI * 2,
+                        floatPhaseY: Math.random() * Math.PI * 2,
+                        floatAmpX: 18 + Math.random() * 28,
+                        floatAmpY: 14 + Math.random() * 24,
+                        floatFreqX: 0.25 + Math.random() * 0.5,
+                        floatFreqY: 0.2 + Math.random() * 0.55,
+                        // 大范围缓慢漂移（转移区域）
+                        driftAmpX: 70 + Math.random() * 130,   // 70~200px 漂移幅度
+                        driftAmpY: 60 + Math.random() * 120,
+                        driftFreqX: 0.04 + Math.random() * 0.12,
+                        driftFreqY: 0.04 + Math.random() * 0.12,
+                        driftPhaseX: Math.random() * Math.PI * 2,
+                        driftPhaseY: Math.random() * Math.PI * 2,
+                        // 排斥偏移
+                        dispX: 0, dispY: 0,
+                        targetDispX: 0, targetDispY: 0,
+                        currentOpacity: BASE_OPACITY,
+                        targetOpacity: BASE_OPACITY,
+                        lerpSpeed: 0.06 + Math.random() * 0.1,
+                        opacityLerpSpeed: 0.08,
+                    });
+                }
+                body.appendChild(fragment);
+            }
+
+            function getThemeForHour(hour) {
+                if (hour >= 5 && hour < 9) return 'earlyMorning';
+                if (hour >= 9 && hour < 12) return 'forenoon';
+                if (hour >= 12 && hour < 14) return 'noon';
+                if (hour >= 14 && hour < 18) return 'afternoon';
+                if (hour >= 18 && hour < 23) return 'evening';
+                return 'lateNight';
+            }
+
+            function applyTheme(themeKey, instant = false) {
+                if (currentThemeKey === themeKey) return;
+                const theme = themeConfigs[themeKey];
+                const root = document.documentElement;
+                const setVars = () => {
+                    root.style.setProperty('--bg-gradient', theme.gradient);
+                    root.style.setProperty('--glow-color', theme.glow);
+                    root.style.setProperty('--greeting-glow', theme.greetingGlow);
+                    root.style.setProperty('--circle-bg', theme.circleBg);
+                    root.style.setProperty('--circle-hover-bg', theme.circleHoverBg);
+                    root.style.setProperty('--text-color', theme.textColor);
+                    root.style.setProperty('--date-color', theme.dateColor);
+                    body.style.background = theme.gradient;
+                    bgOverlay.style.background = theme.gradient;
+                };
+                if (instant || !currentThemeKey) {
+                    setVars(); bgOverlay.style.opacity = '1'; bgOverlay.classList.remove('fading');
+                } else {
+                    bgOverlay.classList.add('fading');
+                    setTimeout(() => { setVars(); currentThemeKey = themeKey; requestAnimationFrame(() => bgOverlay.classList.remove('fading')); }, 420);
+                }
+                currentThemeKey = themeKey;
+            }
+
+            function updateClock() {
+                const now = new Date();
+                const h = now.getHours().toString().padStart(2,'0');
+                const m = now.getMinutes().toString().padStart(2,'0');
+                const s = now.getSeconds().toString().padStart(2,'0');
+                timeEl.innerHTML = `${h}<span class="colon">:</span>${m}<span class="colon">:</span>${s}`;
+                const weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+                dateEl.textContent = `${now.getFullYear()}年${(now.getMonth()+1).toString().padStart(2,'0')}月${now.getDate().toString().padStart(2,'0')}日 ${weekdays[now.getDay()]}`;
+                const hour = now.getHours();
+                let greeting = '';
+                if (hour >= 5 && hour < 9) greeting = '晨光熹微';
+                else if (hour >= 9 && hour < 12) greeting = '朝气蓬勃';
+                else if (hour >= 12 && hour < 14) greeting = '午安时光';
+                else if (hour >= 14 && hour < 18) greeting = '午后悠然';
+                else if (hour >= 18 && hour < 23) greeting = '夜色温柔';
+                else greeting = '夜深人静';
+                greetingEl.textContent = greeting;
+                const themeKey = getThemeForHour(hour);
+                if (themeKey !== currentThemeKey) applyTheme(themeKey, false);
+            }
+
+            function animationLoop(timestamp) {
+                const timeSec = timestamp / 1000;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+
+                circleStates.forEach(state => {
+                    // 基础位置
+                    const baseX = (state.leftPercent / 100) * vw;
+                    const baseY = (state.topPercent / 100) * vh;
+
+                    // 大范围缓慢漂移
+                    const driftX = Math.sin(timeSec * state.driftFreqX + state.driftPhaseX) * state.driftAmpX;
+                    const driftY = Math.cos(timeSec * state.driftFreqY + state.driftPhaseY) * state.driftAmpY;
+
+                    // 原地浮动
+                    const floatX = Math.sin(timeSec * state.floatFreqX + state.floatPhaseX) * state.floatAmpX;
+                    const floatY = Math.cos(timeSec * state.floatFreqY + state.floatPhaseY) * state.floatAmpY;
+
+                    // 当前圆心 = 基础 + 漂移 + 浮动 + 排斥
+                    const circleCX = baseX + driftX + floatX + state.dispX;
+                    const circleCY = baseY + driftY + floatY + state.dispY;
+
+                    if (mouseOnScreen) {
+                        const dx = circleCX - mouseX;
+                        const dy = circleCY - mouseY;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+
+                        if (dist < REPEL_THRESHOLD && dist > 0.5) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const strength = Math.pow((REPEL_THRESHOLD - dist) / REPEL_THRESHOLD, 1.8);
+                            state.targetDispX = nx * strength * MAX_REPEL_DIST;
+                            state.targetDispY = ny * strength * MAX_REPEL_DIST;
+                            const glowI = strength * 0.6;
+                            state.element.style.boxShadow = `0 0 ${18 + strength*45}px rgba(255,255,255,${glowI})`;
+                            state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-hover-bg').trim();
+                        } else {
+                            state.targetDispX = 0; state.targetDispY = 0;
+                            state.element.style.boxShadow = 'none';
+                            state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+                        }
+
+                        if (dist < ACTIVATION_DIST) {
+                            const t = 1 - dist / ACTIVATION_DIST;
+                            state.targetOpacity = BASE_OPACITY + (MAX_OPACITY - BASE_OPACITY) * t;
+                        } else {
+                            state.targetOpacity = BASE_OPACITY;
+                        }
+                    } else {
+                        state.targetDispX = 0; state.targetDispY = 0;
+                        state.element.style.boxShadow = 'none';
+                        state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+                        state.targetOpacity = BASE_OPACITY;
+                    }
+
+                    // 平滑过渡
+                    state.dispX += (state.targetDispX - state.dispX) * state.lerpSpeed;
+                    state.dispY += (state.targetDispY - state.dispY) * state.lerpSpeed;
+                    state.currentOpacity += (state.targetOpacity - state.currentOpacity) * state.opacityLerpSpeed;
+                    state.element.style.opacity = state.currentOpacity;
+
+                    // 总偏移量（用于边界限制）
+                    const totalX = driftX + floatX + state.dispX;
+                    const totalY = driftY + floatY + state.dispY;
+                    // 允许圆圈稍微溢出屏幕保持可见
+                    const margin = state.radius * 0.6;
+                    const clampedX = Math.max(-margin, Math.min(totalX, vw - margin));
+                    const clampedY = Math.max(-margin, Math.min(totalY, vh - margin));
+
+                    // 如果被clamp了，需要调整disp以保持视觉效果，这里简单重新计算dispX/Y（漂移和浮动不变）
+                    const actualDispX = clampedX - driftX - floatX;
+                    const actualDispY = clampedY - driftY - floatY;
+                    state.dispX = actualDispX;
+                    state.dispY = actualDispY;
+
+                    state.element.style.transform = `translate(${clampedX.toFixed(2)}px, ${clampedY.toFixed(2)}px)`;
+                });
+
+                animationId = requestAnimationFrame(animationLoop);
+            }
+
+            // 事件
+            document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; mouseOnScreen = true; }, {passive: true});
+            document.addEventListener('touchmove', e => { if(e.touches.length>0){ mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; mouseOnScreen = true; } }, {passive: true});
+            document.addEventListener('mouseleave', () => { mouseOnScreen = false; });
+            document.addEventListener('mouseenter', () => { mouseOnScreen = true; });
+            window.addEventListener('resize', () => {
+                const vw = window.innerWidth, vh = window.innerHeight;
+                circleStates.forEach(s => {
+                    s.baseX = (s.leftPercent/100)*vw;
+                    s.baseY = (s.topPercent/100)*vh;
+                    s.radius = s.element.getBoundingClientRect().width/2;
+                    s.dispX = 0; s.dispY = 0; s.targetDispX = 0; s.targetDispY = 0;
+                });
+            });
+
+            // 启动
+            createCircles();
+            const now = new Date();
+            applyTheme(getThemeForHour(now.getHours()), true);
+            updateClock();
+            setInterval(updateClock, 1000);
+            animationId = requestAnimationFrame(animationLoop);
+
+            window.addEventListener('beforeunload', () => { if(animationId) cancelAnimationFrame(animationId); });
+        })();
+    </script>
+</body>
+</html>

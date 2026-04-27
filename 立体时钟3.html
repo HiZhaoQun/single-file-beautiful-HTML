@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Digital Clock with Dynamic Tech Background</title>
+    <style>
+        @font-face {
+            font-family: 'Digital-7';
+            src: url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/184191/Digital-7.eot?#iefix') format('embedded-opentype'),
+                 url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/184191/Digital-7.woff') format('woff'),
+                 url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/184191/Digital-7.ttf') format('truetype'),
+                 url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/184191/Digital-7.svg#Digital-7') format('svg');
+            font-weight: normal;
+            font-style: normal;
+        }
+        ::selection { background: #333; }
+        ::-moz-selection { background: #111; }
+        *, html { margin: 0; padding: 0; }
+        
+        body {
+            background: #000;
+            overflow: hidden;
+            height: 100vh;
+            perspective: 1000px;
+        }
+        
+        /* 动态科技背景容器 */
+        .tech-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        /* 1. 星空粒子背景 */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+        .star {
+            position: absolute;
+            background: #2982FF;
+            border-radius: 50%;
+            animation: twinkle var(--duration) ease-in-out infinite;
+            box-shadow: 0 0 10px rgba(41, 130, 255, 0.8);
+        }
+        
+        /* 2. 全息网格系统 */
+        .hologrid {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background-image: 
+                linear-gradient(rgba(41, 130, 255, 0.15) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(41, 130, 255, 0.15) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: center;
+            animation: gridRotate 240s linear infinite;
+            opacity: 0.7;
+        }
+        
+        /* 3. 动态扫描线 */
+        .scanner {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .scanline {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(41, 130, 255, 0.5), transparent);
+            animation: scanDown 4s linear infinite;
+            box-shadow: 0 0 10px rgba(41, 130, 255, 0.5);
+        }
+        
+        /* 4. 浮动光点 */
+        .floaters {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .floater {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, rgba(41, 130, 255, 0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: floatMove calc(80s / var(--speed)) linear infinite;
+            opacity: 0.7;
+        }
+        
+        /* 5. 中心能量核心 */
+        .energy-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 300px;
+            height: 300px;
+            transform: translate(-50%, -50%);
+        }
+        .core-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(41, 130, 255, 0.3);
+            animation: coreRotate calc(20s / var(--ring-speed)) linear infinite;
+            box-shadow: 0 0 15px rgba(41, 130, 255, 0.3);
+        }
+        .core-ring:nth-child(1) { width: 100%; height: 100%; --ring-speed: 1; }
+        .core-ring:nth-child(2) { width: 70%; height: 70%; top: 15%; left: 15%; --ring-speed: 1.5; }
+        .core-ring:nth-child(3) { width: 40%; height: 40%; top: 30%; left: 30%; --ring-speed: 2; }
+        
+        /* 时钟样式 */
+        figure {
+            width: 210px;
+            height: 210px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin-top: -105px;
+            margin-left: -105px;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            -webkit-transform: rotateX(-35deg) rotateY(45deg);
+            transform: rotateX(-35deg) rotateY(45deg);
+            transition: 2s;
+            z-index: 10;
+        }
+        figure:hover {
+            -webkit-transform: rotateX(-50deg) rotateY(45deg);
+            transform: rotateX(-50deg) rotateY(45deg);
+        }
+        .face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            -webkit-transform-origin: center;
+            transform-origin: center;
+            background: rgba(0, 0, 0, 0.9);
+            text-align: center;
+            box-shadow: 0 0 30px rgba(41, 130, 255, 0.4);
+            border: 1px solid rgba(41, 130, 255, 0.3);
+            backdrop-filter: blur(2px);
+        }
+        p {
+            font-size: 180px;
+            font-family: 'Digital-7';
+            margin-top: 20px;
+            color: #2982FF;
+            text-shadow: 0px 0px 15px rgba(41, 130, 255, 0.9);
+            -webkit-animation: color 12s infinite;
+            animation: color 12s infinite;
+            line-height: 180px;
+        }
+        .front {
+            -webkit-transform: translate3d(0, 0, 105px);
+            transform: translate3d(0, 0, 105px);
+        }
+        .left {
+            -webkit-transform: rotateY(-90deg) translate3d(0, 0, 105px);
+            transform: rotateY(-90deg) translate3d(0, 0, 105px);
+        }
+        .top {
+            -webkit-transform: rotateX(90deg) translate3d(0, 0, 105px);
+            transform: rotateX(90deg) translate3d(0, 0, 105px);
+        }
+
+        /* 动画效果 */
+        @keyframes color {
+            0% { color: #2982FF; text-shadow: 0px 0px 15px rgba(41, 130, 255, 0.9); }
+            33% { color: #4EC5F1; text-shadow: 0px 0px 20px rgba(78, 197, 241, 0.9); }
+            66% { color: #8A2BE2; text-shadow: 0px 0px 20px rgba(138, 43, 226, 0.9); }
+            100% { color: #2982FF; text-shadow: 0px 0px 15px rgba(41, 130, 255, 0.9); }
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+        
+        @keyframes gridRotate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        @keyframes scanDown {
+            0% { top: -10%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 110%; opacity: 0; }
+        }
+        
+        @keyframes floatMove {
+            0% { 
+                transform: translate(
+                    calc(var(--start-x) * 1%), 
+                    calc(var(--start-y) * 1%)
+                );
+                opacity: 0;
+            }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { 
+                transform: translate(
+                    calc(var(--end-x) * 1%), 
+                    calc(var(--end-y) * 1%)
+                );
+                opacity: 0;
+            }
+        }
+        
+        @keyframes coreRotate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); opacity: 0.3; }
+            50% { opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) rotate(360deg); opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 动态科技背景 -->
+    <div class="tech-bg">
+        <!-- 星空粒子 -->
+        <div class="stars" id="stars"></div>
+        
+        <!-- 全息网格 -->
+        <div class="hologrid"></div>
+        
+        <!-- 扫描线 -->
+        <div class="scanner">
+            <div class="scanline"></div>
+        </div>
+        
+        <!-- 浮动光点 -->
+        <div class="floaters" id="floaters"></div>
+        
+        <!-- 中心能量核心 -->
+        <div class="energy-core">
+            <div class="core-ring"></div>
+            <div class="core-ring"></div>
+            <div class="core-ring"></div>
+        </div>
+    </div>
+    
+    <!-- 3D时钟 -->
+    <figure>
+        <div class="face top"><p id="s"></p></div>
+        <div class="face front"><p id="m"></p></div>
+        <div class="face left"><p id="h"></p></div>
+    </figure>
+
+    <script>
+        // 生成星空粒子
+        const starsContainer = document.getElementById('stars');
+        const starCount = 150;
+        
+        for (let i = 0; i < starCount; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star');
+            
+            // 随机大小 (1-3px)
+            const size = Math.random() * 2 + 1;
+            star.style.width = `${size}px`;
+            star.style.height = `${size}px`;
+            
+            // 随机位置
+            star.style.left = `${Math.random() * 100}%`;
+            star.style.top = `${Math.random() * 100}%`;
+            
+            // 随机动画持续时间 (3-8秒)
+            star.style.setProperty('--duration', `${Math.random() * 5 + 3}s`);
+            
+            // 随机亮度
+            const opacity = Math.random() * 0.5 + 0.3;
+            star.style.opacity = opacity;
+            
+            starsContainer.appendChild(star);
+        }
+        
+        // 生成浮动光点
+        const floatersContainer = document.getElementById('floaters');
+        const floaterCount = 12;
+        
+        for (let i = 0; i < floaterCount; i++) {
+            const floater = document.createElement('div');
+            floater.classList.add('floater');
+            
+            // 随机大小 (4-12px)
+            const size = Math.random() * 8 + 4;
+            floater.style.width = `${size}px`;
+            floater.style.height = `${size}px`;
+            
+            // 随机起始和结束位置 (在视窗范围内)
+            const startX = Math.random() * 100;
+            const startY = Math.random() * 100;
+            const endX = Math.random() * 100;
+            const endY = Math.random() * 100;
+            
+            floater.style.setProperty('--start-x', startX);
+            floater.style.setProperty('--start-y', startY);
+            floater.style.setProperty('--end-x', endX);
+            floater.style.setProperty('--end-y', endY);
+            
+            // 随机速度 (1-4)
+            floater.style.setProperty('--speed', Math.random() * 3 + 1);
+            
+            // 随机延迟 (0-10秒)
+            floater.style.animationDelay = `${Math.random() * 10}s`;
+            
+            floatersContainer.appendChild(floater);
+        }
+        
+        // 时钟功能
+        function date_time(id) {
+            date = new Date;
+            h = date.getHours();
+            if(h < 10) h = "0" + h;
+            m = date.getMinutes();
+            if(m < 10) m = "0" + m;
+            s = date.getSeconds();
+            if(s < 10) s = "0" + s;
+            
+            document.getElementById("s").innerHTML = '' + s;
+            document.getElementById("m").innerHTML = '' + m;
+            document.getElementById("h").innerHTML = '' + h;
+            
+            setTimeout('date_time("' + "s" + '");', '1000');
+            return true;
+        }
+        
+        window.onload = function() {
+            date_time('s');
+            
+            // 添加鼠标移动交互
+            document.addEventListener('mousemove', function(e) {
+                const x = e.clientX / window.innerWidth - 0.5;
+                const y = e.clientY / window.innerHeight - 0.5;
+                
+                // 根据鼠标位置轻微旋转时钟
+                const figure = document.querySelector('figure');
+                figure.style.transform = `rotateX(${-35 + y * 20}deg) rotateY(${45 + x * 20}deg)`;
+            });
+        };
+    </script>
+</body>
+</html>

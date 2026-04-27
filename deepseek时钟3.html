@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精美数字时钟 · 动态光晕</title>
+
+    <!-- 文艺风格字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Noto+Serif+SC:wght@300;400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* 默认深夜主题 */
+            --bg-gradient: linear-gradient(135deg, #0c0c1e, #1a1a2e, #0f3460);
+            --glow-color: rgba(100, 180, 240, 0.45);
+            --greeting-glow: rgba(140, 200, 255, 0.35);
+            --circle-bg: rgba(170, 200, 235, 0.18);
+            --circle-hover-bg: rgba(200, 225, 255, 0.34);
+            --text-color: #e8e8f0;
+            --date-color: rgba(210, 215, 230, 0.75);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: var(--bg-gradient);
+            font-family: 'Noto Serif SC', 'Arial', sans-serif;
+            color: white;
+            overflow: hidden;
+            transition: background-color 0.8s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: default;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            background: var(--bg-gradient);
+            transition: opacity 0.9s ease;
+            opacity: 1;
+        }
+        .bg-overlay.fading {
+            opacity: 0;
+        }
+
+        .clock-container {
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .time {
+            font-size: 6rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            text-shadow: 0 0 25px var(--glow-color), 0 0 60px var(--glow-color);
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+            transition: text-shadow 0.8s ease, color 0.8s ease;
+            font-family: 'Noto Serif SC', 'Georgia', serif;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+        }
+
+        .colon {
+            animation: blink 1s infinite;
+            display: inline-block;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .date {
+            font-size: 1.5rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            opacity: 0.8;
+            margin-bottom: 2rem;
+            color: var(--date-color);
+            transition: color 0.8s ease;
+            font-family: 'Noto Serif SC', 'STKaiti', 'KaiTi', serif;
+        }
+
+        .greeting {
+            font-size: 2.2rem;
+            font-weight: 400;
+            letter-spacing: 4px;
+            margin-top: 1rem;
+            opacity: 0.9;
+            color: var(--text-color);
+            text-shadow: 0 0 18px var(--greeting-glow), 0 0 40px var(--greeting-glow);
+            transition: text-shadow 0.8s ease, color 0.8s ease;
+            font-family: 'ZCOOL XiaoWei', 'STKaiti', 'KaiTi', '楷体', sans-serif;
+            line-height: 1.4;
+        }
+
+        /* 圆圈通用样式 */
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--circle-bg);
+            z-index: 0;
+            pointer-events: none;
+            will-change: transform, opacity;
+            transition: background 0.7s ease;
+            box-shadow: 0 0 0px transparent;
+            opacity: 0.38; /* 提高基础透明度，让圆圈更可见 */
+        }
+
+        @media (max-width: 768px) {
+            .time { font-size: 3.5rem; letter-spacing: 3px; }
+            .date { font-size: 1.1rem; }
+            .greeting { font-size: 1.5rem; letter-spacing: 2px; }
+        }
+
+        @media (max-width: 420px) {
+            .time { font-size: 2.6rem; letter-spacing: 2px; }
+            .date { font-size: 0.95rem; }
+            .greeting { font-size: 1.25rem; letter-spacing: 1.5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-overlay" id="bgOverlay"></div>
+
+    <div class="clock-container">
+        <div class="time" id="time">00:00:00</div>
+        <div class="date" id="date">2023年1月1日 星期一</div>
+        <div class="greeting" id="greeting">夜深人静</div>
+    </div>
+
+    <script>
+        (function() {
+            // 主题配置（同前，略作调整以增强对比）
+            const themeConfigs = {
+                earlyMorning: {
+                    gradient: 'linear-gradient(135deg, #2d1810 0%, #4a2218 40%, #5c3020 100%)',
+                    glow: 'rgba(255, 155, 85, 0.5)',
+                    greetingGlow: 'rgba(255, 170, 110, 0.38)',
+                    circleBg: 'rgba(255, 175, 135, 0.18)',
+                    circleHoverBg: 'rgba(255, 195, 155, 0.35)',
+                    textColor: '#fef5ee',
+                    dateColor: 'rgba(240, 220, 205, 0.78)',
+                },
+                forenoon: {
+                    gradient: 'linear-gradient(135deg, #162030 0%, #1a3042 40%, #1e4058 100%)',
+                    glow: 'rgba(110, 205, 255, 0.5)',
+                    greetingGlow: 'rgba(130, 215, 255, 0.36)',
+                    circleBg: 'rgba(155, 215, 255, 0.18)',
+                    circleHoverBg: 'rgba(175, 228, 255, 0.33)',
+                    textColor: '#eef6fb',
+                    dateColor: 'rgba(200, 220, 235, 0.76)',
+                },
+                noon: {
+                    gradient: 'linear-gradient(135deg, #2a2010 0%, #3d2c14 40%, #4d3618 100%)',
+                    glow: 'rgba(255, 205, 110, 0.52)',
+                    greetingGlow: 'rgba(255, 215, 130, 0.4)',
+                    circleBg: 'rgba(255, 210, 150, 0.2)',
+                    circleHoverBg: 'rgba(255, 225, 170, 0.36)',
+                    textColor: '#fef9f0',
+                    dateColor: 'rgba(235, 220, 200, 0.78)',
+                },
+                afternoon: {
+                    gradient: 'linear-gradient(135deg, #2a1518 0%, #3d1e24 40%, #502832 100%)',
+                    glow: 'rgba(255, 145, 115, 0.5)',
+                    greetingGlow: 'rgba(255, 160, 135, 0.37)',
+                    circleBg: 'rgba(255, 160, 140, 0.18)',
+                    circleHoverBg: 'rgba(255, 180, 158, 0.33)',
+                    textColor: '#fef5f3',
+                    dateColor: 'rgba(235, 210, 205, 0.76)',
+                },
+                evening: {
+                    gradient: 'linear-gradient(135deg, #1a1a36 0%, #282850 40%, #303068 100%)',
+                    glow: 'rgba(160, 140, 255, 0.5)',
+                    greetingGlow: 'rgba(175, 155, 255, 0.38)',
+                    circleBg: 'rgba(185, 175, 240, 0.18)',
+                    circleHoverBg: 'rgba(200, 190, 250, 0.33)',
+                    textColor: '#efedfa',
+                    dateColor: 'rgba(210, 205, 230, 0.76)',
+                },
+                lateNight: {
+                    gradient: 'linear-gradient(135deg, #0c0c1e 0%, #1a1a2e 40%, #0f3460 100%)',
+                    glow: 'rgba(100, 180, 240, 0.45)',
+                    greetingGlow: 'rgba(130, 195, 250, 0.33)',
+                    circleBg: 'rgba(170, 200, 235, 0.18)',
+                    circleHoverBg: 'rgba(190, 215, 245, 0.34)',
+                    textColor: '#e6e8f0',
+                    dateColor: 'rgba(200, 210, 225, 0.73)',
+                },
+            };
+
+            const timeEl = document.getElementById('time');
+            const dateEl = document.getElementById('date');
+            const greetingEl = document.getElementById('greeting');
+            const bgOverlay = document.getElementById('bgOverlay');
+            const body = document.body;
+
+            // 交互参数增强
+            const NUM_CIRCLES = 20;            // 增加到20个，覆盖全屏
+            const REPEL_THRESHOLD = 230;
+            const MAX_REPEL_DIST = 155;        // 加大排斥距离，让划动更明显
+            const ACTIVATION_DIST = 280;       // 透明度影响范围
+            const BASE_OPACITY = 0.38;         // 基础透明度提高
+            const MAX_OPACITY = 0.92;          // 鼠标靠近时更亮
+
+            const circleStates = [];
+            let animationId = null;
+            let mouseX = -9999, mouseY = -9999;
+            let mouseOnScreen = false;
+            let currentThemeKey = null;
+
+            // 使用网格布局确保每个区域都有圆圈
+            function createCircles() {
+                const fragment = document.createDocumentFragment();
+                const cols = 5;
+                const rows = 4;
+
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        const circle = document.createElement('div');
+                        circle.className = 'circle';
+
+                        // 随机尺寸 40~140px
+                        const size = 45 + Math.random() * 95;
+                        circle.style.width = size + 'px';
+                        circle.style.height = size + 'px';
+
+                        // 网格中心 + 随机偏移（-30% ~ +30% 单元格尺寸）
+                        const cellW = 100 / cols;
+                        const cellH = 100 / rows;
+                        const leftPercent = (col + 0.5 + (Math.random() - 0.5) * 0.7) * cellW;
+                        const topPercent = (row + 0.5 + (Math.random() - 0.5) * 0.7) * cellH;
+
+                        circle.style.left = leftPercent + '%';
+                        circle.style.top = topPercent + '%';
+                        circle.style.opacity = BASE_OPACITY;
+
+                        fragment.appendChild(circle);
+
+                        circleStates.push({
+                            element: circle,
+                            leftPercent,
+                            topPercent,
+                            baseX: (leftPercent / 100) * window.innerWidth,
+                            baseY: (topPercent / 100) * window.innerHeight,
+                            radius: size / 2,
+                            floatPhaseX: Math.random() * Math.PI * 2,
+                            floatPhaseY: Math.random() * Math.PI * 2,
+                            floatAmpX: 16 + Math.random() * 28,
+                            floatAmpY: 14 + Math.random() * 26,
+                            floatFreqX: 0.25 + Math.random() * 0.5,
+                            floatFreqY: 0.2 + Math.random() * 0.55,
+                            dispX: 0, dispY: 0,
+                            targetDispX: 0, targetDispY: 0,
+                            currentOpacity: BASE_OPACITY,
+                            targetOpacity: BASE_OPACITY,
+                            lerpSpeed: 0.07 + Math.random() * 0.09,
+                            opacityLerpSpeed: 0.09,
+                        });
+                    }
+                }
+                body.appendChild(fragment);
+            }
+
+            function getThemeForHour(hour) {
+                if (hour >= 5 && hour < 9) return 'earlyMorning';
+                if (hour >= 9 && hour < 12) return 'forenoon';
+                if (hour >= 12 && hour < 14) return 'noon';
+                if (hour >= 14 && hour < 18) return 'afternoon';
+                if (hour >= 18 && hour < 23) return 'evening';
+                return 'lateNight';
+            }
+
+            function applyTheme(themeKey, instant = false) {
+                if (currentThemeKey === themeKey) return;
+                const theme = themeConfigs[themeKey];
+                const root = document.documentElement;
+
+                const setVars = () => {
+                    root.style.setProperty('--bg-gradient', theme.gradient);
+                    root.style.setProperty('--glow-color', theme.glow);
+                    root.style.setProperty('--greeting-glow', theme.greetingGlow);
+                    root.style.setProperty('--circle-bg', theme.circleBg);
+                    root.style.setProperty('--circle-hover-bg', theme.circleHoverBg);
+                    root.style.setProperty('--text-color', theme.textColor);
+                    root.style.setProperty('--date-color', theme.dateColor);
+                    body.style.background = theme.gradient;
+                    bgOverlay.style.background = theme.gradient;
+                };
+
+                if (instant || !currentThemeKey) {
+                    setVars();
+                    bgOverlay.style.opacity = '1';
+                    bgOverlay.classList.remove('fading');
+                } else {
+                    bgOverlay.classList.add('fading');
+                    setTimeout(() => {
+                        setVars();
+                        currentThemeKey = themeKey;
+                        requestAnimationFrame(() => bgOverlay.classList.remove('fading'));
+                    }, 420);
+                }
+                currentThemeKey = themeKey;
+            }
+
+            function updateClock() {
+                const now = new Date();
+                timeEl.innerHTML = `${now.getHours().toString().padStart(2,'0')}<span class="colon">:</span>${now.getMinutes().toString().padStart(2,'0')}<span class="colon">:</span>${now.getSeconds().toString().padStart(2,'0')}`;
+                const weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+                dateEl.textContent = `${now.getFullYear()}年${(now.getMonth()+1).toString().padStart(2,'0')}月${now.getDate().toString().padStart(2,'0')}日 ${weekdays[now.getDay()]}`;
+
+                const hour = now.getHours();
+                let greeting = '';
+                if (hour >= 5 && hour < 9) greeting = '晨光熹微';
+                else if (hour >= 9 && hour < 12) greeting = '朝气蓬勃';
+                else if (hour >= 12 && hour < 14) greeting = '午安时光';
+                else if (hour >= 14 && hour < 18) greeting = '午后悠然';
+                else if (hour >= 18 && hour < 23) greeting = '夜色温柔';
+                else greeting = '夜深人静';
+                greetingEl.textContent = greeting;
+
+                const themeKey = getThemeForHour(hour);
+                if (themeKey !== currentThemeKey) applyTheme(themeKey, false);
+            }
+
+            function animationLoop(timestamp) {
+                const timeSec = timestamp / 1000;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+
+                circleStates.forEach(state => {
+                    const baseX = (state.leftPercent / 100) * vw;
+                    const baseY = (state.topPercent / 100) * vh;
+
+                    const floatX = Math.sin(timeSec * state.floatFreqX + state.floatPhaseX) * state.floatAmpX;
+                    const floatY = Math.cos(timeSec * state.floatFreqY + state.floatPhaseY) * state.floatAmpY;
+
+                    const circleCX = baseX + floatX + state.dispX;
+                    const circleCY = baseY + floatY + state.dispY;
+
+                    if (mouseOnScreen) {
+                        const dx = circleCX - mouseX;
+                        const dy = circleCY - mouseY;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+
+                        // 排斥计算
+                        if (dist < REPEL_THRESHOLD && dist > 0.5) {
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const strength = Math.pow((REPEL_THRESHOLD - dist) / REPEL_THRESHOLD, 1.8);
+                            state.targetDispX = nx * strength * MAX_REPEL_DIST;
+                            state.targetDispY = ny * strength * MAX_REPEL_DIST;
+
+                            const glowIntensity = strength * 0.6;
+                            state.element.style.boxShadow = `0 0 ${18 + strength*45}px rgba(255,255,255,${glowIntensity})`;
+                            state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-hover-bg').trim();
+                        } else {
+                            state.targetDispX = 0; state.targetDispY = 0;
+                            state.element.style.boxShadow = 'none';
+                            state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+                        }
+
+                        // 透明度渐变
+                        if (dist < ACTIVATION_DIST) {
+                            const t = 1 - dist / ACTIVATION_DIST;
+                            state.targetOpacity = BASE_OPACITY + (MAX_OPACITY - BASE_OPACITY) * t;
+                        } else {
+                            state.targetOpacity = BASE_OPACITY;
+                        }
+                    } else {
+                        state.targetDispX = 0; state.targetDispY = 0;
+                        state.element.style.boxShadow = 'none';
+                        state.element.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+                        state.targetOpacity = BASE_OPACITY;
+                    }
+
+                    // 平滑移动与透明度
+                    state.dispX += (state.targetDispX - state.dispX) * state.lerpSpeed;
+                    state.dispY += (state.targetDispY - state.dispY) * state.lerpSpeed;
+                    state.currentOpacity += (state.targetOpacity - state.currentOpacity) * state.opacityLerpSpeed;
+                    state.element.style.opacity = state.currentOpacity;
+
+                    // 边界限制
+                    const totalX = floatX + state.dispX;
+                    const totalY = floatY + state.dispY;
+                    const clampedX = Math.max(-baseX + state.radius*0.5, Math.min(totalX, vw - baseX - state.radius*0.5));
+                    const clampedY = Math.max(-baseY + state.radius*0.5, Math.min(totalY, vh - baseY - state.radius*0.5));
+                    state.dispX = clampedX - floatX;
+                    state.dispY = clampedY - floatY;
+
+                    state.element.style.transform = `translate(${clampedX.toFixed(2)}px, ${clampedY.toFixed(2)}px)`;
+                });
+
+                animationId = requestAnimationFrame(animationLoop);
+            }
+
+            // 事件监听
+            document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; mouseOnScreen = true; }, {passive: true});
+            document.addEventListener('touchmove', e => { if(e.touches.length>0){ mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; mouseOnScreen = true; } }, {passive: true});
+            document.addEventListener('mouseleave', () => { mouseOnScreen = false; });
+            document.addEventListener('mouseenter', () => { mouseOnScreen = true; });
+            window.addEventListener('resize', () => {
+                const vw = window.innerWidth, vh = window.innerHeight;
+                circleStates.forEach(s => {
+                    s.baseX = (s.leftPercent / 100) * vw;
+                    s.baseY = (s.topPercent / 100) * vh;
+                    s.radius = s.element.getBoundingClientRect().width / 2;
+                    s.dispX = 0; s.dispY = 0; s.targetDispX = 0; s.targetDispY = 0;
+                });
+            });
+
+            // 启动
+            createCircles();
+            const now = new Date();
+            applyTheme(getThemeForHour(now.getHours()), true);
+            updateClock();
+            setInterval(updateClock, 1000);
+            animationId = requestAnimationFrame(animationLoop);
+
+            // 清理
+            window.addEventListener('beforeunload', () => {
+                if(animationId) cancelAnimationFrame(animationId);
+            });
+
+            console.log('🌟 优化完成：圆圈清晰可见、全屏覆盖、划动反馈明显');
+        })();
+    </script>
+</body>
+</html>

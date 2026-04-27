@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态色彩时钟</title>
+    <style>
+        :root {
+            --hour-color: #4361ee;
+            --minute-color: #3f37c9;
+            --second-color: #4cc9f0;
+            --bg-color: #f8f9fa;
+            --text-color: #212529;
+            --glass-opacity: 0.8;
+            --shadow-intensity: 15px;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #e0f7fa 0%, #e8f5e9 100%);
+            font-family: 'Segoe UI', 'PingFang SC', sans-serif;
+            transition: background 3s ease;
+            overflow: hidden;
+        }
+
+        .clock-container {
+            display: flex;
+            gap: 60px;
+            align-items: center;
+            padding: 50px;
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            backdrop-filter: blur(15px);
+            border-radius: 40px;
+            box-shadow: 0 var(--shadow-intensity) 40px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clock-container:hover {
+            --glass-opacity: 0.9;
+            --shadow-intensity: 25px;
+            transform: translateY(-5px);
+        }
+
+        .clock-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                rgba(67, 97, 238, 0.1) 60deg,
+                rgba(76, 201, 240, 0.1) 180deg,
+                rgba(67, 97, 238, 0.1) 300deg,
+                transparent 360deg
+            );
+            animation: rotate 12s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .digital-clock {
+            text-align: center;
+            min-width: 320px;
+        }
+
+        .time {
+            font-size: 6rem;
+            font-weight: 200;
+            margin: 0;
+            line-height: 1;
+            background: linear-gradient(135deg, var(--hour-color), var(--minute-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            transition: all 1.5s ease;
+        }
+
+        .date {
+            font-size: 1.4rem;
+            margin-top: 20px;
+            color: var(--text-color);
+            opacity: 0.8;
+            font-weight: 300;
+            transition: color 1.5s ease;
+        }
+
+        .analog-clock {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, var(--glass-opacity));
+            box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.3), 
+                        inset 0 0 25px rgba(0, 0, 0, 0.05),
+                        0 var(--shadow-intensity) 30px rgba(0, 0, 0, 0.08);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .analog-clock:hover {
+            transform: scale(1.03);
+        }
+
+        .clock-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+
+        .tick {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .tick::before {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: var(--text-color);
+            opacity: 0.3;
+            left: 50%;
+            top: 15px;
+            margin-left: -1px;
+            border-radius: 2px;
+            transition: opacity 0.3s ease;
+        }
+
+        .tick:hover::before {
+            opacity: 0.6;
+            height: 18px;
+        }
+
+        .tick-3::before, .tick-6::before, .tick-9::before, .tick-12::before {
+            height: 18px;
+            opacity: 0.5;
+        }
+
+        .tick-12::before {
+            height: 25px;
+            background: var(--hour-color);
+            opacity: 0.8;
+        }
+
+        .hand-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-origin: center;
+        }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            border-radius: 10px;
+            transition: transform 0.5s cubic-bezier(0.4, 2.3, 0.3, 1);
+        }
+
+        .hour-hand {
+            width: 10px;
+            height: 80px;
+            background: var(--hour-color);
+            margin-left: -5px;
+            box-shadow: 0 0 8px rgba(67, 97, 238, 0.4);
+        }
+
+        .minute-hand {
+            width: 7px;
+            height: 110px;
+            background: var(--minute-color);
+            margin-left: -3.5px;
+            box-shadow: 0 0 8px rgba(63, 55, 201, 0.4);
+        }
+
+        .second-hand {
+            width: 3px;
+            height: 120px;
+            background: var(--second-color);
+            margin-left: -1.5px;
+            box-shadow: 0 0 12px rgba(76, 201, 240, 0.6);
+        }
+
+        .center-dot {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: var(--hour-color);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            margin: -9px 0 0 -9px;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(67, 97, 238, 0.5);
+            transition: all 0.5s ease;
+        }
+
+        .time-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-color);
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .clock-container:hover .time-indicator {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .clock-container {
+                flex-direction: column;
+                gap: 50px;
+                padding: 40px 30px;
+            }
+            
+            .time {
+                font-size: 5rem;
+            }
+            
+            .analog-clock {
+                width: 250px;
+                height: 250px;
+            }
+        }
+
+        /* 动态颜色系统 */
+        .morning {
+            --hour-color: #4361ee;
+            --minute-color: #3f37c9;
+            --second-color: #4cc9f0;
+            --bg-color: #f0f9ff;
+            --text-color: #212529;
+        }
+
+        .afternoon {
+            --hour-color: #f72585;
+            --minute-color: #b5179e;
+            --second-color: #7209b7;
+            --bg-color: #fff1f6;
+            --text-color: #212529;
+        }
+
+        .evening {
+            --hour-color: #ff9e00;
+            --minute-color: #ff6d00;
+            --second-color: #ff3d00;
+            --bg-color: #fff8e1;
+            --text-color: #212529;
+        }
+
+        .night {
+            --hour-color: #4cc9f0;
+            --minute-color: #4361ee;
+            --second-color: #3a0ca3;
+            --bg-color: #e6e9f0;
+            --text-color: #212529;
+        }
+    </style>
+</head>
+<body class="morning">
+    <div class="clock-container">
+        <div class="digital-clock">
+            <div class="time" id="digitalTime">00:00</div>
+            <div class="date" id="digitalDate">2023年11月15日 星期三</div>
+        </div>
+        
+        <div class="analog-clock">
+            <div class="clock-face">
+                <div class="tick tick-12"></div>
+                <div class="tick tick-1"></div>
+                <div class="tick tick-2"></div>
+                <div class="tick tick-3"></div>
+                <div class="tick tick-4"></div>
+                <div class="tick tick-5"></div>
+                <div class="tick tick-6"></div>
+                <div class="tick tick-7"></div>
+                <div class="tick tick-8"></div>
+                <div class="tick tick-9"></div>
+                <div class="tick tick-10"></div>
+                <div class="tick tick-11"></div>
+                
+                <div class="hand-container">
+                    <div class="hand hour-hand" id="hourHand"></div>
+                </div>
+                <div class="hand-container">
+                    <div class="hand minute-hand" id="minuteHand"></div>
+                </div>
+                <div class="hand-container">
+                    <div class="hand second-hand" id="secondHand"></div>
+                </div>
+                <div class="center-dot"></div>
+            </div>
+            <div class="time-indicator">当前时间</div>
+        </div>
+    </div>
+
+    <script>
+        function updateTimeTheme() {
+            const now = new Date();
+            const hours = now.getHours();
+            const body = document.body;
+            
+            // 移除所有时间主题类
+            body.classList.remove('morning', 'afternoon', 'evening', 'night');
+            
+            // 根据时间添加主题类
+            if (hours >= 5 && hours < 11) {
+                body.classList.add('morning');
+            } else if (hours >= 11 && hours < 15) {
+                body.classList.add('afternoon');
+            } else if (hours >= 15 && hours < 19) {
+                body.classList.add('evening');
+            } else {
+                body.classList.add('night');
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            
+            // 更新时间主题（每分钟检查一次）
+            if (now.getMinutes() === 0 || now.getSeconds() === 0) {
+                updateTimeTheme();
+            }
+            
+            // 更新数字时钟
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('digitalTime').textContent = `${hours}:${minutes}`;
+            
+            // 更新日期
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const weekday = weekdays[now.getDay()];
+            document.getElementById('digitalDate').textContent = `${year}年${month}月${day}日 ${weekday}`;
+            
+            // 更新模拟时钟
+            const hourDegrees = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
+            const minuteDegrees = now.getMinutes() * 6;
+            const secondDegrees = now.getSeconds() * 6;
+            
+            // 平滑过渡指针
+            document.getElementById('hourHand').style.transform = `rotate(${hourDegrees}deg)`;
+            document.getElementById('minuteHand').style.transform = `rotate(${minuteDegrees}deg)`;
+            
+            // 秒针特殊处理（整秒时禁用过渡实现精准跳动）
+            const secondHand = document.getElementById('secondHand');
+            if (now.getMilliseconds() < 100) { // 在每秒开始时
+                secondHand.style.transition = 'none';
+                secondHand.style.transform = `rotate(${secondDegrees}deg)`;
+                setTimeout(() => {
+                    secondHand.style.transition = 'transform 0.5s cubic-bezier(0.4, 2.3, 0.3, 1)';
+                }, 50);
+            } else {
+                secondHand.style.transform = `rotate(${secondDegrees}deg)`;
+            }
+            
+            // 中心点脉冲动画（每分钟）
+            if (now.getSeconds() === 0) {
+                const centerDot = document.querySelector('.center-dot');
+                centerDot.style.transform = 'translate(-50%, -50%) scale(1.2)';
+                setTimeout(() => {
+                    centerDot.style.transform = 'translate(-50%, -50%) scale(1)';
+                }, 300);
+            }
+        }
+
+        // 初始更新
+        updateTimeTheme();
+        updateClock();
+        
+        // 每秒更新时钟
+        setInterval(updateClock, 1000);
+        
+        // 添加鼠标交互效果
+        document.querySelector('.clock-container').addEventListener('mousemove', (e) => {
+            const container = e.currentTarget;
+            const rect = container.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const angleX = (y - centerY) / centerY * 5;
+            const angleY = (x - centerX) / centerX * -5;
+            
+            container.style.transform = `perspective(1000px) rotateX(${angleX}deg) rotateY(${angleY}deg)`;
+        });
+        
+        document.querySelector('.clock-container').addEventListener('mouseleave', () => {
+            document.querySelector('.clock-container').style.transform = 'none';
+        });
+    </script>
+</body>
+</html>

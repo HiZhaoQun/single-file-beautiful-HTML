@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光影流动时钟</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #e74c3c;
+            --text-color: #2c3e50;
+            --bg-glass: rgba(255, 255, 255, 0.2);
+            --clock-face: rgba(255, 255, 255, 0.9);
+            --hour-color: #2c3e50;
+            --minute-color: #3498db;
+            --second-color: #e74c3c;
+            --marker-color: #7f8c8d;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            color: var(--text-color);
+            overflow: hidden;
+            transition: all 1s ease;
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .clock-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3rem;
+            background: var(--bg-glass);
+            border-radius: 30px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(15px);
+            width: 90%;
+            max-width: 500px;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .clock-container:hover {
+            transform: scale(1.03);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.15);
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        .digital-clock {
+            font-size: 4rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-bottom: 2.5rem;
+            color: var(--primary-color);
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: color 0.5s ease;
+        }
+        
+        .colon {
+            animation: pulse 1s infinite;
+            display: inline-block;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: translateY(0); }
+            50% { opacity: 0.7; transform: translateY(-2px); }
+        }
+        
+        .analog-clock {
+            width: 260px;
+            height: 260px;
+            border: 15px solid var(--primary-color);
+            border-radius: 50%;
+            position: relative;
+            margin: 2rem 0;
+            box-shadow: 
+                0 15px 35px rgba(0, 0, 0, 0.2),
+                inset 0 0 20px rgba(0, 0, 0, 0.1);
+            background: var(--clock-face);
+            transition: all 0.5s ease;
+        }
+        
+        .clock-face {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .marker {
+            position: absolute;
+            width: 3px;
+            height: 15px;
+            background: var(--marker-color);
+            left: 50%;
+            transform-origin: 50% 130px;
+            transition: all 0.5s ease;
+        }
+        
+        .marker.bold {
+            width: 6px;
+            height: 22px;
+            background: var(--text-color);
+        }
+        
+        .hand {
+            position: absolute;
+            left: 50%;
+            bottom: 50%;
+            transform-origin: 50% 100%;
+            border-radius: 8px;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .hour-hand {
+            width: 8px;
+            height: 80px;
+            margin-left: -4px;
+            background: var(--hour-color);
+            z-index: 3;
+            transition: background 0.5s ease;
+        }
+        
+        .minute-hand {
+            width: 5px;
+            height: 110px;
+            margin-left: -2.5px;
+            background: var(--minute-color);
+            z-index: 2;
+            transition: background 0.5s ease;
+        }
+        
+        .second-hand {
+            width: 3px;
+            height: 120px;
+            margin-left: -1.5px;
+            background: var(--second-color);
+            z-index: 1;
+            transition: background 0.5s ease;
+        }
+        
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            background: var(--second-color);
+            border-radius: 50%;
+            z-index: 4;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            transition: background 0.5s ease;
+        }
+        
+        .date-display {
+            font-size: 1.4rem;
+            margin-top: 2rem;
+            color: var(--text-color);
+            letter-spacing: 2px;
+            opacity: 0.9;
+            transition: color 0.5s ease;
+        }
+        
+        .time-period {
+            font-size: 1.2rem;
+            margin-top: 1rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 300;
+            transition: all 0.5s ease;
+        }
+        
+        @media (max-width: 600px) {
+            .digital-clock {
+                font-size: 3rem;
+            }
+            .analog-clock {
+                width: 220px;
+                height: 220px;
+                border-width: 12px;
+            }
+            .marker {
+                transform-origin: 50% 110px;
+            }
+            .hour-hand { height: 70px; }
+            .minute-hand { height: 95px; }
+            .second-hand { height: 105px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="clock-container" id="clockContainer">
+        <div class="digital-clock" id="digitalClock">00:00:00</div>
+        
+        <div class="analog-clock">
+            <div class="clock-face" id="clockFace">
+                <!-- 时钟刻度将通过JS动态生成 -->
+                
+                <!-- 时钟指针 -->
+                <div class="hand hour-hand" id="hourHand"></div>
+                <div class="hand minute-hand" id="minuteHand"></div>
+                <div class="hand second-hand" id="secondHand"></div>
+                <div class="center-dot"></div>
+            </div>
+        </div>
+        
+        <div class="date-display" id="dateDisplay">2023年1月1日 星期日</div>
+        <div class="time-period" id="timePeriod">上午</div>
+    </div>
+
+    <script>
+        // 时间主题配置
+        const timeThemes = [
+            { // 深夜 (0-5)
+                name: "深夜",
+                bg: "linear-gradient(-45deg, #0f0c29, #302b63, #24243e)",
+                primary: "#a8c0ff",
+                secondary: "#ff7e5f",
+                text: "#f8f9fa",
+                glass: "rgba(15, 12, 41, 0.25)",
+                clockFace: "rgba(15, 12, 41, 0.9)",
+                hourColor: "#f8f9fa",
+                minuteColor: "#a8c0ff",
+                secondColor: "#ff7e5f",
+                markerColor: "#a8c0ff"
+            },
+            { // 清晨 (5-8)
+                name: "清晨",
+                bg: "linear-gradient(-45deg, #667eea, #764ba2, #6a11cb)",
+                primary: "#d9a7c7",
+                secondary: "#fffcdc",
+                text: "#f8f9fa",
+                glass: "rgba(102, 126, 234, 0.25)",
+                clockFace: "rgba(255, 255, 255, 0.9)",
+                hourColor: "#2c3e50",
+                minuteColor: "#d9a7c7",
+                secondColor: "#fffcdc",
+                markerColor: "#9b59b6"
+            },
+            { // 上午 (8-12)
+                name: "上午",
+                bg: "linear-gradient(-45deg, #f5f7fa, #c3cfe2, #b8c6db)",
+                primary: "#3498db",
+                secondary: "#e74c3c",
+                text: "#2c3e50",
+                glass: "rgba(255, 255, 255, 0.25)",
+                clockFace: "rgba(255, 255, 255, 0.95)",
+                hourColor: "#2c3e50",
+                minuteColor: "#3498db",
+                secondColor: "#e74c3c",
+                markerColor: "#7f8c8d"
+            },
+            { // 下午 (12-17)
+                name: "下午",
+                bg: "linear-gradient(-45deg, #f46b45, #eea849, #ff9966)",
+                primary: "#556270",
+                secondary: "#4ecdc4",
+                text: "#2c3e50",
+                glass: "rgba(244, 107, 69, 0.25)",
+                clockFace: "rgba(255, 255, 255, 0.95)",
+                hourColor: "#2c3e50",
+                minuteColor: "#556270",
+                secondColor: "#4ecdc4",
+                markerColor: "#e67e22"
+            },
+            { // 傍晚 (17-20)
+                name: "傍晚",
+                bg: "linear-gradient(-45deg, #e96443, #904e95, #e94057)",
+                primary: "#ffd89b",
+                secondary: "#19547b",
+                text: "#f8f9fa",
+                glass: "rgba(233, 100, 67, 0.25)",
+                clockFace: "rgba(144, 78, 149, 0.9)",
+                hourColor: "#f8f9fa",
+                minuteColor: "#ffd89b",
+                secondColor: "#19547b",
+                markerColor: "#ffd89b"
+            },
+            { // 晚上 (20-24)
+                name: "晚上",
+                bg: "linear-gradient(-45deg, #0f0c29, #302b63, #24243e)",
+                primary: "#c471f5",
+                secondary: "#fa71cd",
+                text: "#f8f9fa",
+                glass: "rgba(15, 12, 41, 0.25)",
+                clockFace: "rgba(48, 43, 99, 0.9)",
+                hourColor: "#f8f9fa",
+                minuteColor: "#c471f5",
+                secondColor: "#fa71cd",
+                markerColor: "#c471f5"
+            }
+        ];
+        
+        // 创建时钟刻度
+        function createClockMarkers() {
+            const clockFace = document.getElementById('clockFace');
+            for (let i = 0; i < 12; i++) {
+                const angle = i * 30;
+                const isBold = i % 3 === 0;
+                const marker = document.createElement('div');
+                marker.className = `marker${isBold ? ' bold' : ''}`;
+                marker.style.transform = `rotate(${angle}deg)`;
+                clockFace.insertBefore(marker, clockFace.firstChild);
+            }
+        }
+        
+        // 更新时间
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            
+            // 数字时钟
+            const displayHours = hours.toString().padStart(2, '0');
+            document.getElementById('digitalClock').innerHTML = 
+                `${displayHours}<span class="colon">:</span>${minutes}<span class="colon">:</span>${seconds}`;
+            
+            // 模拟时钟
+            const hourDegrees = (hours % 12) * 30 + now.getMinutes() * 0.5;
+            const minuteDegrees = now.getMinutes() * 6;
+            const secondDegrees = now.getSeconds() * 6;
+            
+            document.getElementById('hourHand').style.transform = `rotate(${hourDegrees}deg)`;
+            document.getElementById('minuteHand').style.transform = `rotate(${minuteDegrees}deg)`;
+            document.getElementById('secondHand').style.transform = `rotate(${secondDegrees}deg)`;
+            
+            // 日期显示
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const weekday = weekdays[now.getDay()];
+            document.getElementById('dateDisplay').textContent = `${year}年${month}月${day}日 ${weekday}`;
+            
+            // 更新时间段和主题
+            updateTimePeriod();
+        }
+        
+        // 更新时间段和主题
+        function updateTimePeriod() {
+            const now = new Date();
+            const hours = now.getHours();
+            let themeIndex, period;
+            
+            if (hours >= 0 && hours < 5) {
+                themeIndex = 0;
+                period = "深夜";
+            } else if (hours >= 5 && hours < 8) {
+                themeIndex = 1;
+                period = "清晨";
+            } else if (hours >= 8 && hours < 12) {
+                themeIndex = 2;
+                period = "上午";
+            } else if (hours >= 12 && hours < 17) {
+                themeIndex = 3;
+                period = "下午";
+            } else if (hours >= 17 && hours < 20) {
+                themeIndex = 4;
+                period = "傍晚";
+            } else {
+                themeIndex = 5;
+                period = "晚上";
+            }
+            
+            document.getElementById('timePeriod').textContent = period;
+            applyTheme(timeThemes[themeIndex]);
+        }
+        
+        // 应用主题
+        function applyTheme(theme) {
+            document.body.style.background = theme.bg;
+            document.documentElement.style.setProperty('--primary-color', theme.primary);
+            document.documentElement.style.setProperty('--secondary-color', theme.secondary);
+            document.documentElement.style.setProperty('--text-color', theme.text);
+            document.documentElement.style.setProperty('--bg-glass', theme.glass);
+            document.documentElement.style.setProperty('--clock-face', theme.clockFace);
+            document.documentElement.style.setProperty('--hour-color', theme.hourColor);
+            document.documentElement.style.setProperty('--minute-color', theme.minuteColor);
+            document.documentElement.style.setProperty('--second-color', theme.secondColor);
+            document.documentElement.style.setProperty('--marker-color', theme.markerColor);
+        }
+        
+        // 鼠标交互效果
+        const clockContainer = document.getElementById('clockContainer');
+        let isHovering = false;
+        
+        clockContainer.addEventListener('mouseenter', () => {
+            isHovering = true;
+            document.documentElement.style.setProperty('--bg-glass', 'rgba(255, 255, 255, 0.3)');
+        });
+        
+        clockContainer.addEventListener('mouseleave', () => {
+            isHovering = false;
+            updateTimePeriod();
+        });
+        
+        // 点击效果
+        clockContainer.addEventListener('click', () => {
+            clockContainer.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                clockContainer.style.transform = isHovering ? 'scale(1.03)' : 'scale(1)';
+            }, 200);
+        });
+        
+        // 初始化
+        createClockMarkers();
+        updateClock();
+        updateTimePeriod();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

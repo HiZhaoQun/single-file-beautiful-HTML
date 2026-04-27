@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精美数字时钟</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            font-family: 'Arial', sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .clock-container {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .time {
+            font-size: 6rem;
+            font-weight: 300;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            margin-bottom: 0.5rem;
+        }
+        
+        .date {
+            font-size: 1.5rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            opacity: 0.8;
+            margin-bottom: 2rem;
+        }
+        
+        .greeting {
+            font-size: 2rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 1rem;
+            opacity: 0.9;
+        }
+        
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            animation: float 15s infinite ease-in-out;
+            z-index: -1;
+        }
+        
+        .circle:nth-child(1) {
+            width: 150px;
+            height: 150px;
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .circle:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            bottom: 15%;
+            right: 10%;
+            animation-delay: 3s;
+        }
+        
+        .circle:nth-child(3) {
+            width: 100px;
+            height: 100px;
+            top: 60%;
+            left: 25%;
+            animation-delay: 6s;
+        }
+        
+        .circle:nth-child(4) {
+            width: 180px;
+            height: 180px;
+            top: 20%;
+            right: 20%;
+            animation-delay: 9s;
+        }
+        
+        .circle:nth-child(5) {
+            width: 120px;
+            height: 120px;
+            bottom: 25%;
+            left: 20%;
+            animation-delay: 12s;
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0);
+            }
+            25% {
+                transform: translateY(-20px) translateX(10px);
+            }
+            50% {
+                transform: translateY(10px) translateX(-15px);
+            }
+            75% {
+                transform: translateY(-15px) translateX(-10px);
+            }
+        }
+        
+        .colon {
+            animation: blink 1s infinite;
+            display: inline-block;
+        }
+        
+        @keyframes blink {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .time {
+                font-size: 3.5rem;
+            }
+            .date {
+                font-size: 1.2rem;
+            }
+            .greeting {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+    <div class="circle"></div>
+    
+    <div class="clock-container">
+        <div class="time" id="time">00:00:00</div>
+        <div class="date" id="date">2023年1月1日 星期一</div>
+        <div class="greeting" id="greeting">上午好</div>
+    </div>
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+            
+            // 更新时间
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            
+            // 添加闪烁的冒号效果
+            const timeString = `${hours}<span class="colon">:</span>${minutes}<span class="colon">:</span>${seconds}`;
+            document.getElementById('time').innerHTML = timeString;
+            
+            // 更新日期
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const weekday = weekdays[now.getDay()];
+            
+            document.getElementById('date').textContent = `${year}年${month}月${day}日 ${weekday}`;
+            
+            // 更新问候语
+            let greeting = '';
+            const hour = now.getHours();
+            
+            if (hour >= 5 && hour < 9) {
+                greeting = '早上好';
+            } else if (hour >= 9 && hour < 12) {
+                greeting = '上午好';
+            } else if (hour >= 12 && hour < 14) {
+                greeting = '中午好';
+            } else if (hour >= 14 && hour < 18) {
+                greeting = '下午好';
+            } else if (hour >= 18 && hour < 23) {
+                greeting = '晚上好';
+            } else {
+                greeting = '夜深了';
+            }
+            
+            document.getElementById('greeting').textContent = greeting;
+        }
+        
+        // 初始加载
+        updateClock();
+        
+        // 每秒更新一次
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>
