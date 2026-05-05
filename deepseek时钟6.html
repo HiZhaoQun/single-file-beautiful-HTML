@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>流光几何 · 静缓漫游时钟</title>
+  <style>
+    :root {
+      --bg-1: #0c0c1e;
+      --bg-2: #1a1a2e;
+      --bg-3: #0f3460;
+      --primary: #6b8fbf;
+      --primary-light: #8aaad4;
+      --primary-soft: rgba(107, 143, 191, 0.2);
+      --text-glow: rgba(140, 180, 220, 0.5);
+      --text-color: #f0f4ff;
+      --date-color: rgba(200, 215, 235, 0.8);
+      --circle-bg: rgba(107, 143, 191, 0.12);
+      --circle-hover: rgba(150, 180, 220, 0.28);
+      --decor-color: #6b8fbf;
+      --decor-glow: rgba(107, 143, 191, 0.5);
+      --transition-theme: 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', 'Segoe UI', sans-serif;
+      color: var(--text-color);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+      transition: background 1.2s ease;
+    }
+
+    .ambient-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: -1;
+      background: radial-gradient(circle at 30% 30%, var(--primary-soft) 0%, transparent 50%),
+                  radial-gradient(circle at 70% 60%, var(--primary-soft) 0%, transparent 50%);
+      opacity: 0.5; transition: opacity var(--transition-theme);
+    }
+
+    .clock-container {
+      text-align: center; position: relative; z-index: 10; pointer-events: none;
+    }
+
+    /* 时间字号缩小：由 3.5rem‑8rem 降至 2.8rem‑5.5rem */
+    .time {
+      font-size: clamp(2.8rem, 9vw, 5.5rem);
+      font-weight: 300; letter-spacing: 8px; margin-bottom: 0.3rem;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', 'Segoe UI', sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 0 20px var(--text-glow), 0 0 60px var(--text-glow);
+      transition: text-shadow var(--transition-theme);
+    }
+
+    .colon {
+      animation: softBlink 1.4s infinite; display: inline-block; font-weight: 300;
+    }
+    @keyframes softBlink { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+    /* 日期字号缩小 */
+    .date {
+      font-size: clamp(0.8rem, 2vw, 1.4rem);
+      font-weight: 300; letter-spacing: 3px; margin-bottom: 2rem;
+      color: var(--date-color); display: inline-block; padding-bottom: 0.8rem;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      font-family: 'PingFang SC','Microsoft YaHei','Helvetica Neue','Segoe UI',sans-serif;
+      transition: color var(--transition-theme);
+    }
+
+    /* 问候语字号缩小 */
+    .greeting {
+      font-size: clamp(1.1rem, 2.5vw, 1.9rem);
+      font-weight: 400; letter-spacing: 6px; margin-top: 1.2rem;
+      color: #ffffff;
+      font-family: 'PingFang SC','Microsoft YaHei','Helvetica Neue','Segoe UI',sans-serif;
+      text-shadow: 0 0 18px var(--text-glow), 0 0 40px var(--text-glow);
+      transition: text-shadow var(--transition-theme);
+    }
+
+    .circle {
+      position: absolute; border-radius: 50%; background: var(--circle-bg);
+      z-index: 5; pointer-events: none; will-change: transform, opacity;
+      box-shadow: 0 0 0 transparent; backdrop-filter: blur(4px);
+      transition: background 0.6s; opacity: 0.4;
+    }
+
+    .decor-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+    .decor { position: absolute; will-change: transform, opacity; }
+
+    .diamond {
+      width: 16px; height: 16px; background: var(--decor-color);
+      transform: rotate(45deg); box-shadow: 0 0 16px var(--decor-glow);
+    }
+    .triangle {
+      width: 20px; height: 20px; background: var(--decor-color);
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      box-shadow: 0 0 14px var(--decor-glow);
+    }
+    .hexagon {
+      width: 22px; height: 22px; background: var(--decor-color);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      box-shadow: 0 0 12px var(--decor-glow);
+    }
+    .ring {
+      width: 60px; height: 60px; border: 1px solid var(--primary-soft);
+      border-radius: 50%; background: transparent; box-shadow: 0 0 12px var(--decor-glow);
+    }
+    .ring::after {
+      content:''; position:absolute; top:-3px; left:50%; width:6px; height:6px;
+      background:var(--primary-light); border-radius:50%;
+      box-shadow:0 0 14px var(--decor-glow); transform:translateX(-50%);
+    }
+    .spark {
+      width:4px; height:4px; background:#ffffff; border-radius:50%;
+      box-shadow:0 0 16px var(--primary-light);
+    }
+    .line {
+      width:1px; height:80px;
+      background:linear-gradient(to bottom, transparent, var(--primary-soft), transparent);
+    }
+
+    @media (max-width:768px) {
+      .time { letter-spacing:4px; }
+      .greeting { letter-spacing:3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-layer" id="ambientLayer"></div>
+  <div class="decor-layer" id="decorLayer"></div>
+
+  <div class="clock-container">
+    <div class="time" id="time">00:00:00</div>
+    <div class="date" id="date">2025年4月28日 星期一</div>
+    <div class="greeting" id="greeting">夜深人静</div>
+  </div>
+
+  <script>
+    (() => {
+      // 主题配置
+      const themes = {
+        dawn: { bg1:'#2a1a1a',bg2:'#3d2222',bg3:'#502a2a',primary:'#d98c7a',primaryLight:'#f0aa99',primarySoft:'rgba(217,140,122,0.22)',textGlow:'rgba(255,170,140,0.55)',dateColor:'rgba(240,190,175,0.8)',circleBg:'rgba(217,140,122,0.14)',circleHover:'rgba(240,180,165,0.3)' },
+        morning: { bg1:'#2a2215',bg2:'#3d3020',bg3:'#504028',primary:'#e6b86c',primaryLight:'#f2d08a',primarySoft:'rgba(230,184,108,0.24)',textGlow:'rgba(255,210,130,0.55)',dateColor:'rgba(235,205,165,0.8)',circleBg:'rgba(230,184,108,0.15)',circleHover:'rgba(250,210,150,0.32)' },
+        lateMorning: { bg1:'#152630',bg2:'#1d3846',bg3:'#254a5a',primary:'#5fa8cc',primaryLight:'#84c2e0',primarySoft:'rgba(95,168,204,0.22)',textGlow:'rgba(140,210,240,0.55)',dateColor:'rgba(175,215,230,0.8)',circleBg:'rgba(95,168,204,0.14)',circleHover:'rgba(140,210,240,0.3)' },
+        noon: { bg1:'#2a2415',bg2:'#403620',bg3:'#554828',primary:'#f0b84c',primaryLight:'#fad06e',primarySoft:'rgba(240,184,76,0.28)',textGlow:'rgba(255,200,100,0.6)',dateColor:'rgba(240,210,160,0.82)',circleBg:'rgba(240,184,76,0.18)',circleHover:'rgba(255,210,130,0.36)' },
+        earlyAfternoon: { bg1:'#2a2018',bg2:'#3d2c20',bg3:'#503828',primary:'#e6966b',primaryLight:'#f2b390',primarySoft:'rgba(230,150,107,0.24)',textGlow:'rgba(255,180,130,0.55)',dateColor:'rgba(240,200,170,0.8)',circleBg:'rgba(230,150,107,0.15)',circleHover:'rgba(250,190,150,0.32)' },
+        lateAfternoon: { bg1:'#2a1c22',bg2:'#3d2832',bg3:'#503442',primary:'#d48fa8',primaryLight:'#e8b2c4',primarySoft:'rgba(212,143,168,0.22)',textGlow:'rgba(255,170,200,0.5)',dateColor:'rgba(235,190,205,0.8)',circleBg:'rgba(212,143,168,0.14)',circleHover:'rgba(240,180,210,0.3)' },
+        dusk: { bg1:'#1f1a2a',bg2:'#2d253d',bg3:'#3b3050',primary:'#b884a6',primaryLight:'#d1a8c2',primarySoft:'rgba(184,132,166,0.22)',textGlow:'rgba(220,170,210,0.5)',dateColor:'rgba(215,185,205,0.8)',circleBg:'rgba(184,132,166,0.14)',circleHover:'rgba(220,180,215,0.3)' },
+        evening: { bg1:'#1a1a30',bg2:'#262644',bg3:'#323258',primary:'#7e8da8',primaryLight:'#9eaec4',primarySoft:'rgba(126,141,168,0.22)',textGlow:'rgba(160,180,220,0.5)',dateColor:'rgba(185,195,215,0.8)',circleBg:'rgba(126,141,168,0.14)',circleHover:'rgba(170,190,225,0.3)' },
+        night: { bg1:'#14142a',bg2:'#1e1e3c',bg3:'#28284e',primary:'#6a6e9e',primaryLight:'#8c8fba',primarySoft:'rgba(106,110,158,0.2)',textGlow:'rgba(150,160,210,0.5)',dateColor:'rgba(175,180,210,0.8)',circleBg:'rgba(106,110,158,0.12)',circleHover:'rgba(160,170,220,0.28)' },
+        midnight: { bg1:'#0c0c1e',bg2:'#1a1a2e',bg3:'#0f3460',primary:'#5b7a9a',primaryLight:'#7e9bb8',primarySoft:'rgba(91,122,154,0.2)',textGlow:'rgba(120,160,200,0.5)',dateColor:'rgba(165,185,210,0.8)',circleBg:'rgba(91,122,154,0.12)',circleHover:'rgba(140,180,215,0.28)' }
+      };
+
+      const timeEl = document.getElementById('time');
+      const dateEl = document.getElementById('date');
+      const greetingEl = document.getElementById('greeting');
+      const ambientLayer = document.getElementById('ambientLayer');
+      const decorLayer = document.getElementById('decorLayer');
+      const body = document.body;
+
+      let mouseX = -9999, mouseY = -9999, mouseOnScreen = false;
+      let mouseMoving = false;
+      let mouseMoveTimeout = null;
+
+      const circleStates = [];
+      const decorStates = [];
+      let animationId = null;
+      let currentTheme = 'midnight';
+      let lastTimestamp = 0;
+
+      // 交互参数
+      const CIRCLE_REPEL_THRESHOLD = 210;
+      const CIRCLE_MAX_REPEL = 135;
+      const DECOR_REPEL_THRESHOLD = 180;
+      const DECOR_MAX_REPEL = 90;
+      const ACTIVATION_DIST = 250;
+      const BASE_OPACITY_CIRCLE = 0.4;
+      const MAX_OPACITY_CIRCLE = 0.88;
+      const BASE_OPACITY_DECOR = 0.25;
+      const MAX_OPACITY_DECOR = 0.9;
+
+      // 调整速度参数：降低静止时的基础速度
+      const SPEED_MIN = 2;          
+      const SPEED_MAX = 15;         
+      const VELOCITY_SMOOTH = 0.03;
+      const RETARGET_INTERVAL = 6.0; // 原 2.5 → 3.0，改变方向的间隔更长，更从容
+      const SPEED_MULTIPLIER_FAST = 6.0; // 原 2.5 → 2.8，鼠标移动时略微增强动感
+      const SPEED_SMOOTH = 0.06; 
+
+      let speedMultiplier = 1.0;
+      let targetSpeedMultiplier = 1.0;
+
+      // 工具：生成随机位置
+      function generatePositions(count, minDist = 80) {
+        const pos = [];
+        for (let i = 0; i < count; i++) {
+          let attempts = 0, left, top;
+          do {
+            left = 6 + Math.random() * 88;
+            top = 6 + Math.random() * 88;
+            attempts++;
+            if (attempts > 400) break;
+          } while (pos.some(p => {
+            const dx = (p.left - left) * window.innerWidth / 100;
+            const dy = (p.top - top) * window.innerHeight / 100;
+            return Math.sqrt(dx*dx + dy*dy) < minDist;
+          }));
+          pos.push({ left, top });
+        }
+        return pos;
+      }
+
+      // 初始化自由移动状态
+      function initFreeState(element, leftPercent, topPercent, radius) {
+        const baseTargetX = (Math.random() - 0.5) * (SPEED_MAX - SPEED_MIN) * 2;
+        const baseTargetY = (Math.random() - 0.5) * (SPEED_MAX - SPEED_MIN) * 2;
+        return {
+          el: element,
+          freeX: (leftPercent / 100) * window.innerWidth,
+          freeY: (topPercent / 100) * window.innerHeight,
+          vx: baseTargetX,
+          vy: baseTargetY,
+          baseTargetVX: baseTargetX,
+          baseTargetVY: baseTargetY,
+          targetVX: baseTargetX,
+          targetVY: baseTargetY,
+          lastRetarget: 0,
+          radius: radius,
+          dispX: 0, dispY: 0, targetDispX: 0, targetDispY: 0,
+          lerpSpeed: 0.04 + Math.random() * 0.08,
+          currentOpacity: BASE_OPACITY_CIRCLE,
+          targetOpacity: BASE_OPACITY_CIRCLE,
+          opacitySpeed: 0.07
+        };
+      }
+
+      function createCircles() {
+        const frag = document.createDocumentFragment();
+        const positions = generatePositions(15, 85);
+        positions.forEach((p) => {
+          const circle = document.createElement('div');
+          circle.className = 'circle';
+          const size = 28 + Math.random() * 130;
+          circle.style.width = size + 'px';
+          circle.style.height = size + 'px';
+          circle.style.left = '0px';
+          circle.style.top = '0px';
+          circle.style.opacity = BASE_OPACITY_CIRCLE;
+          frag.appendChild(circle);
+          circleStates.push(initFreeState(circle, p.left, p.top, size/2));
+        });
+        body.appendChild(frag);
+      }
+
+      function createDecorations() {
+        const frag = document.createDocumentFragment();
+        const decorTypes = [
+          { cls:'diamond', count:8, sizeRange:[14,18], opacityBase:BASE_OPACITY_DECOR },
+          { cls:'triangle', count:6, sizeRange:[18,24], opacityBase:BASE_OPACITY_DECOR },
+          { cls:'hexagon', count:4, sizeRange:[20,26], opacityBase:BASE_OPACITY_DECOR },
+          { cls:'ring', count:3, sizeRange:[80,160], opacityBase:0.15 },
+          { cls:'spark', count:10, sizeRange:[3,5], opacityBase:0.2 },
+          { cls:'line', count:6, sizeRange:[60,100], opacityBase:0.2 }
+        ];
+        decorTypes.forEach(type => {
+          for (let i=0; i<type.count; i++) {
+            const el = document.createElement('div');
+            el.className = `decor ${type.cls}`;
+            const size = type.sizeRange[0] + Math.random()*(type.sizeRange[1]-type.sizeRange[0]);
+            if (type.cls === 'line') {
+              el.style.width = '1px'; el.style.height = size+'px';
+            } else {
+              el.style.width = size+'px'; el.style.height = size+'px';
+            }
+            el.style.left = '0px';
+            el.style.top = '0px';
+            el.style.opacity = type.opacityBase;
+            frag.appendChild(el);
+            const leftPercent = 5 + Math.random()*90;
+            const topPercent = 5 + Math.random()*90;
+            const state = initFreeState(el, leftPercent, topPercent, size/2);
+            state.type = type.cls;
+            state.rotation = 0;
+            state.rotSpeed = 0.3 + Math.random()*0.7;
+            state.currentOpacity = type.opacityBase;
+            state.targetOpacity = type.opacityBase;
+            state.opacitySpeed = 0.08;
+            decorStates.push(state);
+          }
+        });
+        decorLayer.appendChild(frag);
+      }
+
+      function applyTheme(themeKey, instant=false) {
+        if (currentTheme === themeKey) return;
+        const t = themes[themeKey];
+        const root = document.documentElement;
+        const update = () => {
+          root.style.setProperty('--bg-1', t.bg1);
+          root.style.setProperty('--bg-2', t.bg2);
+          root.style.setProperty('--bg-3', t.bg3);
+          root.style.setProperty('--primary', t.primary);
+          root.style.setProperty('--primary-light', t.primaryLight);
+          root.style.setProperty('--primary-soft', t.primarySoft);
+          root.style.setProperty('--text-glow', t.textGlow);
+          root.style.setProperty('--date-color', t.dateColor);
+          root.style.setProperty('--circle-bg', t.circleBg);
+          root.style.setProperty('--circle-hover', t.circleHover);
+          root.style.setProperty('--decor-color', t.primary);
+          root.style.setProperty('--decor-glow', t.primarySoft.replace('0.2','0.5'));
+          body.style.background = `radial-gradient(ellipse at 50% 40%, ${t.bg2} 0%, ${t.bg1} 80%)`;
+          ambientLayer.style.background = `radial-gradient(circle at 30% 30%, ${t.primarySoft} 0%, transparent 50%),
+                                           radial-gradient(circle at 70% 60%, ${t.primarySoft} 0%, transparent 50%)`;
+        };
+        if (instant) { update(); }
+        else {
+          body.style.transition = 'background 1.2s ease';
+          update();
+          setTimeout(() => { body.style.transition = ''; }, 1200);
+        }
+        currentTheme = themeKey;
+      }
+
+      function getThemeKey(h) {
+        if (h>=5 && h<7) return 'dawn';
+        if (h>=7 && h<9) return 'morning';
+        if (h>=9 && h<11) return 'lateMorning';
+        if (h>=11 && h<13) return 'noon';
+        if (h>=13 && h<15) return 'earlyAfternoon';
+        if (h>=15 && h<17) return 'lateAfternoon';
+        if (h>=17 && h<19) return 'dusk';
+        if (h>=19 && h<21) return 'evening';
+        if (h>=21 && h<23) return 'night';
+        return 'midnight';
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const h = now.getHours().toString().padStart(2,'0');
+        const m = now.getMinutes().toString().padStart(2,'0');
+        const s = now.getSeconds().toString().padStart(2,'0');
+        timeEl.innerHTML = `${h}<span class="colon">:</span>${m}<span class="colon">:</span>${s}`;
+        const weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        dateEl.textContent = `${now.getFullYear()}年${(now.getMonth()+1).toString().padStart(2,'0')}月${now.getDate().toString().padStart(2,'0')}日 ${weekdays[now.getDay()]}`;
+        const hour = now.getHours();
+        let greeting = '';
+        if (hour>=5 && hour<7) greeting='晨光初醒';
+        else if (hour>=7 && hour<9) greeting='朝露待日晞';
+        else if (hour>=9 && hour<11) greeting='晴空万里';
+        else if (hour>=11 && hour<13) greeting='光芒万丈';
+        else if (hour>=13 && hour<15) greeting='树影斑驳';
+        else if (hour>=15 && hour<17) greeting='浮云自流';
+        else if (hour>=17 && hour<19) greeting='暮色渐起';
+        else if (hour>=19 && hour<21) greeting='华灯初上';
+        else if (hour>=21 && hour<23) greeting='夜风轻吟';
+        else greeting='星沉海底';
+        greetingEl.textContent = greeting;
+        const themeKey = getThemeKey(hour);
+        if (themeKey !== currentTheme) applyTheme(themeKey);
+      }
+
+      function updateFreeState(state, dt, vw, vh, now) {
+        const currentMul = speedMultiplier;
+        state.targetVX = state.baseTargetVX * currentMul;
+        state.targetVY = state.baseTargetVY * currentMul;
+
+        const interval = RETARGET_INTERVAL / Math.max(currentMul, 0.6);
+        if (now - state.lastRetarget > interval) {
+          state.baseTargetVX = (Math.random() - 0.5) * (SPEED_MAX - SPEED_MIN) * 2;
+          state.baseTargetVY = (Math.random() - 0.5) * (SPEED_MAX - SPEED_MIN) * 2;
+          state.lastRetarget = now;
+        }
+
+        state.vx += (state.targetVX - state.vx) * VELOCITY_SMOOTH;
+        state.vy += (state.targetVY - state.vy) * VELOCITY_SMOOTH;
+
+        state.freeX += state.vx * dt;
+        state.freeY += state.vy * dt;
+
+        const r = state.radius;
+        if (state.freeX < -r) state.freeX += vw + r * 2;
+        else if (state.freeX > vw + r) state.freeX -= vw + r * 2;
+        if (state.freeY < -r) state.freeY += vh + r * 2;
+        else if (state.freeY > vh + r) state.freeY -= vh + r * 2;
+      }
+
+      function animationLoop(ts) {
+        if (lastTimestamp === 0) lastTimestamp = ts;
+        let dt = (ts - lastTimestamp) / 1000;
+        lastTimestamp = ts;
+        if (dt > 0.1) dt = 0.1;
+        const now = ts / 1000;
+
+        targetSpeedMultiplier = mouseMoving ? SPEED_MULTIPLIER_FAST : 1.0;
+        speedMultiplier += (targetSpeedMultiplier - speedMultiplier) * SPEED_SMOOTH;
+
+        const vw = window.innerWidth, vh = window.innerHeight;
+
+        circleStates.forEach(s => {
+          updateFreeState(s, dt, vw, vh, now);
+
+          if (mouseOnScreen) {
+            const dx = s.freeX - mouseX, dy = s.freeY - mouseY;
+            const dist = Math.sqrt(dx*dx+dy*dy);
+            if (dist < CIRCLE_REPEL_THRESHOLD && dist > 0.5) {
+              const nx = dx/dist, ny = dy/dist;
+              const strength = Math.pow((CIRCLE_REPEL_THRESHOLD-dist)/CIRCLE_REPEL_THRESHOLD, 1.8);
+              s.targetDispX = nx * strength * CIRCLE_MAX_REPEL;
+              s.targetDispY = ny * strength * CIRCLE_MAX_REPEL;
+              s.el.style.boxShadow = `0 0 ${16+strength*42}px var(--primary-soft)`;
+              s.el.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-hover').trim();
+            } else {
+              s.targetDispX = 0; s.targetDispY = 0;
+              s.el.style.boxShadow = 'none';
+              s.el.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+            }
+            if (dist < ACTIVATION_DIST) {
+              s.targetOpacity = BASE_OPACITY_CIRCLE + (MAX_OPACITY_CIRCLE-BASE_OPACITY_CIRCLE)*(1-dist/ACTIVATION_DIST);
+            } else {
+              s.targetOpacity = BASE_OPACITY_CIRCLE;
+            }
+          } else {
+            s.targetDispX = 0; s.targetDispY = 0;
+            s.el.style.boxShadow = 'none';
+            s.el.style.background = getComputedStyle(document.documentElement).getPropertyValue('--circle-bg').trim();
+            s.targetOpacity = BASE_OPACITY_CIRCLE;
+          }
+
+          s.dispX += (s.targetDispX - s.dispX) * s.lerpSpeed;
+          s.dispY += (s.targetDispY - s.dispY) * s.lerpSpeed;
+          s.currentOpacity += (s.targetOpacity - s.currentOpacity) * s.opacitySpeed;
+          s.el.style.opacity = s.currentOpacity;
+
+          const finalX = s.freeX + s.dispX;
+          const finalY = s.freeY + s.dispY;
+          s.el.style.transform = `translate(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px)`;
+        });
+
+        decorStates.forEach(s => {
+          updateFreeState(s, dt, vw, vh, now);
+
+          if (mouseOnScreen) {
+            const dx = s.freeX - mouseX, dy = s.freeY - mouseY;
+            const dist = Math.sqrt(dx*dx+dy*dy);
+            if (dist < DECOR_REPEL_THRESHOLD && dist > 0.5) {
+              const nx = dx/dist, ny = dy/dist;
+              const strength = Math.pow((DECOR_REPEL_THRESHOLD-dist)/DECOR_REPEL_THRESHOLD, 1.6);
+              s.targetDispX = nx * strength * DECOR_MAX_REPEL;
+              s.targetDispY = ny * strength * DECOR_MAX_REPEL;
+              s.el.style.boxShadow = `0 0 ${12+strength*30}px var(--decor-glow)`;
+            } else {
+              s.targetDispX = 0; s.targetDispY = 0;
+              s.el.style.boxShadow = s.type==='ring' ? '' : 'none';
+            }
+            if (dist < ACTIVATION_DIST) {
+              s.targetOpacity = BASE_OPACITY_DECOR + (MAX_OPACITY_DECOR-BASE_OPACITY_DECOR)*(1-dist/ACTIVATION_DIST);
+            } else {
+              s.targetOpacity = BASE_OPACITY_DECOR;
+            }
+          } else {
+            s.targetDispX = 0; s.targetDispY = 0;
+            s.el.style.boxShadow = s.type==='ring' ? '' : 'none';
+            s.targetOpacity = BASE_OPACITY_DECOR;
+          }
+
+          s.dispX += (s.targetDispX - s.dispX) * s.lerpSpeed;
+          s.dispY += (s.targetDispY - s.dispY) * s.lerpSpeed;
+          s.currentOpacity += (s.targetOpacity - s.currentOpacity) * s.opacitySpeed;
+          s.el.style.opacity = s.currentOpacity;
+
+          const finalX = s.freeX + s.dispX;
+          const finalY = s.freeY + s.dispY;
+
+          if (s.type === 'ring') {
+            s.rotation += s.rotSpeed * (mouseOnScreen ? 1.4 : 1);
+            s.el.style.transform = `translate(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px) rotate(${s.rotation}deg)`;
+          } else {
+            s.el.style.transform = `translate(${finalX.toFixed(2)}px, ${finalY.toFixed(2)}px)`;
+          }
+        });
+
+        animationId = requestAnimationFrame(animationLoop);
+      }
+
+      function setMouseMoving() {
+        if (mouseMoveTimeout) clearTimeout(mouseMoveTimeout);
+        mouseMoving = true;
+        mouseMoveTimeout = setTimeout(() => {
+          mouseMoving = false;
+        }, 400);
+      }
+
+      document.addEventListener('mousemove', e => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        mouseOnScreen = true;
+        setMouseMoving();
+      }, {passive: true});
+
+      document.addEventListener('touchmove', e => {
+        if (e.touches.length > 0) {
+          mouseX = e.touches[0].clientX;
+          mouseY = e.touches[0].clientY;
+          mouseOnScreen = true;
+          setMouseMoving();
+        }
+      }, {passive: true});
+
+      document.addEventListener('mouseleave', () => {
+        mouseOnScreen = false;
+        mouseMoving = false;
+        if (mouseMoveTimeout) clearTimeout(mouseMoveTimeout);
+      });
+
+      document.addEventListener('mouseenter', () => {
+        mouseOnScreen = true;
+      });
+
+      window.addEventListener('resize', () => {
+        const vw = window.innerWidth, vh = window.innerHeight;
+        [...circleStates, ...decorStates].forEach(s => {
+          s.radius = s.el.getBoundingClientRect().width/2;
+          const r = s.radius;
+          if (s.freeX < -r) s.freeX += vw + r*2;
+          if (s.freeX > vw + r) s.freeX -= vw + r*2;
+          if (s.freeY < -r) s.freeY += vh + r*2;
+          if (s.freeY > vh + r) s.freeY -= vh + r*2;
+          s.dispX = 0; s.dispY = 0; s.targetDispX = 0; s.targetDispY = 0;
+        });
+      });
+
+      createCircles();
+      createDecorations();
+      const nowDate = new Date();
+      applyTheme(getThemeKey(nowDate.getHours()), true);
+      updateClock();
+      setInterval(updateClock, 1000);
+      animationId = requestAnimationFrame(animationLoop);
+
+      window.addEventListener('beforeunload', () => {
+        if (animationId) cancelAnimationFrame(animationId);
+      });
+    })();
+  </script>
+</body>
+</html>
